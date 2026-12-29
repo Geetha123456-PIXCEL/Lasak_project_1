@@ -1,0 +1,47 @@
+export const DESIGN_TOKENS = {
+  colors: {
+    primary: "#2563EB",
+    primaryHover: "#1D4ED8",
+    secondary: "#0F172A",
+    background: "#F8FAFC",
+    surface: "#FFFFFF",
+    surfaceMuted: "#F1F5F9",
+    border: "#E2E8F0",
+    textPrimary: "#0F172A",
+    textSecondary: "#475569",
+    textMuted: "#64748B",
+    success: "#16A34A",
+    warning: "#D97706",
+    error: "#DC2626",
+    info: "#0284C7",
+  },
+  typography: {
+    fontFamilySans: "Inter, system-ui, sans-serif",
+    fontFamilyMono: "JetBrains Mono, monospace",
+    scale: {
+      xs: "0.75rem",
+      sm: "0.875rem",
+      base: "1rem",
+      lg: "1.125rem",
+      xl: "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem",
+    },
+  },
+  spacing: {
+    unit: "4px",
+    scale: [4, 8, 12, 16, 24, 32, 48, 64],
+  },
+  radius: {
+    sm: "0.375rem",
+    md: "0.5rem",
+    lg: "0.75rem",
+    xl: "1rem",
+    full: "9999px",
+  },
+  shadows: {
+    sm: "0 1px 2px 0 rgb(15 23 42 / 0.05)",
+    md: "0 4px 6px -1px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.05)",
+    lg: "0 10px 15px -3px rgb(15 23 42 / 0.08), 0 4px 6px -4px rgb(15 23 42 / 0.04)",
+  },
+} as const
