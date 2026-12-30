@@ -5,17 +5,32 @@ from django.db import models
 
 
 class Assessment(models.Model):
+    class AssessmentType(models.TextChoices):
+        KNOWLEDGE_CHECK = "knowledge_check", "Knowledge Check"
+        MODULE_ASSESSMENT = "module_assessment", "Module Assessment"
+        PRACTICAL = "practical", "Practical Assessment"
+        SCENARIO_BASED = "scenario_based", "Scenario-Based Assessment"
+        PROJECT_DELIVERABLE = "project_deliverable", "Project & Deliverable Assessment"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     module = models.OneToOneField(
         "curriculum.Module",
         on_delete=models.CASCADE,
         related_name="assessment",
     )
+    assessment_type = models.CharField(
+        max_length=30, choices=AssessmentType.choices, default=AssessmentType.MODULE_ASSESSMENT
+    )
     title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
+    max_score = models.PositiveSmallIntegerField(default=100)
     passing_score = models.PositiveSmallIntegerField(
         default=70, validators=[MinValueValidator(1), MaxValueValidator(100)]
     )
-    max_attempts = models.PositiveSmallIntegerField(default=5)
+    max_attempts = models.PositiveSmallIntegerField(null=True, blank=True, default=5)
+    time_limit_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    critical_failure_rules = models.JSONField(default=list, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -35,6 +50,8 @@ class AssessmentCriterion(models.Model):
     description = models.TextField(blank=True)
     weight = models.PositiveSmallIntegerField(default=10)
     is_required = models.BooleanField(default=True)
+    is_critical = models.BooleanField(default=False)
+    recommended_topic = models.CharField(max_length=255, blank=True)
 
     class Meta:
         db_table = "assessments_assessmentcriterion"
@@ -44,12 +61,27 @@ class AssessmentCriterion(models.Model):
 
 
 class AssessmentQuestion(models.Model):
+    class QuestionType(models.TextChoices):
+        SINGLE_CHOICE = "single_choice", "Single Choice"
+        MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
+        TRUE_FALSE = "true_false", "True / False"
+        SHORT_ANSWER = "short_answer", "Short Answer"
+        SCENARIO_BASED = "scenario_based", "Scenario-Based"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="questions")
     order_index = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    question_type = models.CharField(
+        max_length=25, choices=QuestionType.choices, default=QuestionType.SINGLE_CHOICE
+    )
+    scenario_text = models.TextField(blank=True)
     question_text = models.TextField()
-    options_json = models.JSONField(default=list)
-    correct_option_index = models.PositiveSmallIntegerField()
+    options_json = models.JSONField(default=list, blank=True)
+    correct_option_index = models.PositiveSmallIntegerField(null=True, blank=True)
+    correct_indices_json = models.JSONField(default=list, blank=True)
+    rubric_keywords_json = models.JSONField(default=list, blank=True)
+    model_answer = models.TextField(blank=True)
+    marks = models.DecimalField(max_digits=5, decimal_places=2, default=10)
     explanation = models.TextField(blank=True)
 
     class Meta:
@@ -99,8 +131,12 @@ class AssessmentAnswer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     attempt = models.ForeignKey(AssessmentAttempt, on_delete=models.CASCADE, related_name="answers")
     question = models.ForeignKey(AssessmentQuestion, on_delete=models.PROTECT, related_name="answers")
-    selected_option_index = models.PositiveSmallIntegerField()
+    selected_option_index = models.PositiveSmallIntegerField(null=True, blank=True)
+    selected_indices_json = models.JSONField(default=list, blank=True)
+    text_answer = models.TextField(blank=True)
+    marks_awarded = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     is_correct = models.BooleanField(default=False)
+    explanation = models.TextField(blank=True)
     answered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -122,9 +158,13 @@ class AssessmentResult(models.Model):
     final_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     passed = models.BooleanField(default=False)
     critical_failure = models.BooleanField(default=False)
+    critical_failure_reasons_json = models.JSONField(default=list, blank=True)
     criterion_feedback_json = models.JSONField(default=dict, blank=True)
+    weak_criteria_json = models.JSONField(default=list, blank=True)
+    recommended_topics_json = models.JSONField(default=list, blank=True)
     ai_advisory_notes = models.JSONField(default=dict, blank=True)
     feedback_summary = models.TextField(blank=True)
+    reviewer_feedback = models.TextField(blank=True)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

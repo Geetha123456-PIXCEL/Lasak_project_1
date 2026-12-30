@@ -131,11 +131,29 @@ class LearningObjective(models.Model):
 
 
 class LearningActivity(models.Model):
+    class ActivityType(models.TextChoices):
+        MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
+        SHORT_ANSWER = "short_answer", "Short Answer"
+        KEYWORD_CLASSIFICATION = "keyword_classification", "Keyword Classification"
+        CAMPAIGN_PLANNING = "campaign_planning", "Campaign Planning"
+        CONTENT_CREATION = "content_creation", "Content Creation"
+        WORKFLOW_DESIGN = "workflow_design", "Workflow Design"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name="activities")
     order_index = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    activity_type = models.CharField(
+        max_length=40, choices=ActivityType.choices, default=ActivityType.SHORT_ANSWER
+    )
     title = models.CharField(max_length=255)
+    instructions = models.TextField(blank=True)
+    learning_objective = models.TextField(blank=True)
     scenario = models.TextField(blank=True)
+    expected_response_type = models.CharField(max_length=60, default="json")
+    input_config = models.JSONField(default=dict, blank=True)
+    validation_rules = models.JSONField(default=dict, blank=True)
+    hints = models.JSONField(default=list, blank=True)
+    evaluation_config = models.JSONField(default=dict, blank=True)
     steps_json = models.JSONField(default=list, blank=True)
     required_tools_json = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

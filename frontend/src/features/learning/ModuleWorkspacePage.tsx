@@ -8,7 +8,6 @@ import {
   Lock,
   LogOut,
   PlayCircle,
-  RotateCcw,
   Save,
   User as UserIcon,
 } from "lucide-react"
@@ -18,8 +17,7 @@ import { useProgression } from "@/app/ProgressionContext"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProgressBar } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState, ErrorState } from "@/components/ui/state-views"
@@ -29,6 +27,8 @@ import { PageContainer } from "@/layouts/PageContainer"
 import type { NavItem } from "@/layouts/Sidebar"
 import { ApiError, apiClient } from "@/services/apiClient"
 import type { LearningPlayerPayload } from "@/types/learning"
+import { ActivityEngine } from "@/features/activities/ActivityEngine"
+import { AssessmentPlayer } from "@/features/assessments/AssessmentPlayer"
 import { ContentRenderer } from "./components/ContentRenderer"
 import { InteractiveActivities } from "./components/InteractiveActivities"
 
@@ -45,7 +45,6 @@ export function ModuleWorkspacePage() {
   const [localActivityState, setLocalActivityState] = React.useState<Record<string, unknown>>({})
   const [loading, setLoading] = React.useState(true)
   const [busy, setBusy] = React.useState(false)
-  const [scoreInput, setScoreInput] = React.useState("80")
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
 
   const loadPlayer = React.useCallback(async () => {
@@ -140,27 +139,6 @@ export function ModuleWorkspacePage() {
     }
   }
 
-  const handleAssessmentSubmit = async (isRetry: boolean) => {
-    setBusy(true)
-    setErrorMsg(null)
-    try {
-      if (isRetry) await apiClient.retryAssessment(modNum)
-      else await apiClient.startAssessment(modNum)
-      const res = await apiClient.submitAssessment(modNum, { score: Number(scoreInput) })
-      await loadPlayer()
-      await refreshOverview()
-      toast({
-        title: res.passed ? "Mastery Check Passed" : "Mastery Check Not Met",
-        description: res.feedback_summary,
-        variant: res.passed ? "success" : "warning",
-      })
-    } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Assessment submission failed.")
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const handleCompleteModule = async () => {
     setBusy(true)
     setErrorMsg(null)
@@ -197,8 +175,6 @@ export function ModuleWorkspacePage() {
   ]
 
   const completedCount = detail?.completed_steps?.length ?? 0
-  const latestAttempt = detail?.attempts?.[detail.attempts.length - 1]
-  const hasPassedAssessment = detail?.attempts?.some((a) => a.result?.passed) ?? false
   const matchingUnit =
     playerData?.learning_units.find((u) => u.order_index === currentStepIdx + 1) ??
     playerData?.learning_units[0]
@@ -335,63 +311,23 @@ export function ModuleWorkspacePage() {
                     />
                   )}
 
+                  {/* Practical Activity Engine on Guided Practice & Independent Challenge */}
+                  {activeStep &&
+                    ["guided_practice", "independent_challenge"].includes(activeStep.step_type) && (
+                      <ActivityEngine moduleNumber={modNum} readOnly={detail.is_read_only} />
+                    )}
+
                   {/* Assessment & Mastery Controls on Final Steps */}
-                  {!detail.is_read_only &&
-                    activeStep &&
+                  {activeStep &&
                     ["assessment_feedback", "mastery_check", "module_completion"].includes(activeStep.step_type) && (
-                      <Card className="border-slate-200 bg-slate-50">
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-base">
-                            Mastery Assessment (&ge; {detail.passing_score}%)
-                          </CardTitle>
-                          <CardDescription>Attempts recorded: {detail.attempt_count}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                          <div className="flex flex-wrap items-end gap-3">
-                            <div className="w-40">
-                              <label htmlFor="assess-score" className="mb-1 block text-xs font-medium text-slate-600">
-                                Assessment Score (%)
-                              </label>
-                              <Input
-                                id="assess-score"
-                                type="number"
-                                min={0}
-                                max={100}
-                                value={scoreInput}
-                                onChange={(e) => setScoreInput(e.target.value)}
-                              />
-                            </div>
-                            <Button
-                              onClick={() => void handleAssessmentSubmit(Boolean(latestAttempt))}
-                              disabled={busy}
-                            >
-                              {latestAttempt ? (
-                                <>
-                                  <RotateCcw className="h-4 w-4" />
-                                  Retry Assessment
-                                </>
-                              ) : (
-                                "Submit Assessment"
-                              )}
-                            </Button>
-                          </div>
-
-                          {latestAttempt?.result && (
-                            <Alert
-                              variant={latestAttempt.result.passed ? "success" : "warning"}
-                              title={`Attempt #${latestAttempt.attempt_number}: ${latestAttempt.result.final_score}%`}
-                            >
-                              {latestAttempt.result.feedback_summary}
-                            </Alert>
-                          )}
-
-                          {hasPassedAssessment && (
-                            <Button onClick={() => void handleCompleteModule()} disabled={busy}>
-                              Complete Module {String(detail.module_number).padStart(2, "0")}
-                            </Button>
-                          )}
-                        </CardContent>
-                      </Card>
+                      <AssessmentPlayer
+                        moduleNumber={modNum}
+                        onPassed={() => {
+                          void loadPlayer()
+                          void refreshOverview()
+                        }}
+                        onCompleteModule={() => void handleCompleteModule()}
+                      />
                     )}
 
                   {/* Previous / Next Controls */}

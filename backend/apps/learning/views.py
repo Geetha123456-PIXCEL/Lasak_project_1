@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from apps.students.models import StudentProfile
 
+from .activity_engine import ActivityEngineService
 from .services import LearningPlayerService
 
 
@@ -32,3 +33,43 @@ class SaveStepProgressView(APIView):
             student, module_number, step_type, activity_state
         )
         return Response(result, status=status.HTTP_200_OK)
+
+
+class ModuleActivitiesListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, module_number: int):
+        student = _get_student(request.user)
+        activities = ActivityEngineService.list_module_activities(student, module_number)
+        return Response({"activities": activities}, status=status.HTTP_200_OK)
+
+
+class SaveActivityDraftView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, module_number: int, activity_id):
+        student = _get_student(request.user)
+        attempt = ActivityEngineService.save_draft(
+            student, module_number, str(activity_id), request.data.get("response_json", {})
+        )
+        return Response(attempt, status=status.HTTP_200_OK)
+
+
+class SubmitActivityView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, module_number: int, activity_id):
+        student = _get_student(request.user)
+        attempt = ActivityEngineService.submit_activity(
+            student, module_number, str(activity_id), request.data.get("response_json", {})
+        )
+        return Response(attempt, status=status.HTTP_200_OK)
+
+
+class RetryActivityView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, module_number: int, activity_id):
+        student = _get_student(request.user)
+        attempt = ActivityEngineService.retry_activity(student, module_number, str(activity_id))
+        return Response(attempt, status=status.HTTP_201_CREATED)

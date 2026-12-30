@@ -29,6 +29,11 @@ class StudentProfile(models.Model):
 
 
 class PracticeBrand(models.Model):
+    class BrandSource(models.TextChoices):
+        FICTIONAL = "fictional", "Fictional Business"
+        OWN_IDEA = "own_idea", "Own Business Idea"
+        PLATFORM_SAMPLE = "platform_sample", "Platform Sample Business"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     student = models.OneToOneField(
         StudentProfile,
@@ -36,14 +41,28 @@ class PracticeBrand(models.Model):
         related_name="practice_brand",
     )
     brand_name = models.CharField(max_length=200)
+    brand_source = models.CharField(
+        max_length=30, choices=BrandSource.choices, default=BrandSource.FICTIONAL
+    )
+    business_type = models.CharField(max_length=120, blank=True)
+    industry = models.CharField(max_length=120, blank=True)
     category = models.CharField(max_length=120, blank=True)
+    product_or_service = models.TextField(blank=True)
+    business_description = models.TextField(blank=True)
+    target_location = models.CharField(max_length=200, blank=True)
     location = models.CharField(max_length=200, blank=True)
     price_range = models.CharField(max_length=120, blank=True)
+    target_audience = models.TextField(blank=True)
+    main_business_objective = models.TextField(blank=True)
+    website_url = models.URLField(max_length=500, blank=True)
+    social_media_urls = models.JSONField(default=dict, blank=True)
     persona_json = models.JSONField(default=dict, blank=True)
     positioning_statement = models.TextField(blank=True)
     smart_objective = models.TextField(blank=True)
     kpis_json = models.JSONField(default=list, blank=True)
     channels_json = models.JSONField(default=list, blank=True)
+    competitors_json = models.JSONField(default=list, blank=True)
+    brand_assets_json = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

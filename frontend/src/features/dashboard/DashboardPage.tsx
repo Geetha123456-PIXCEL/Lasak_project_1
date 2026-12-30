@@ -2,8 +2,10 @@ import * as React from "react"
 import {
   ArrowRight,
   Bell,
+  Briefcase,
   CheckCircle2,
   Clock,
+  FolderKanban,
   LayoutDashboard,
   Lock,
   PlayCircle,
@@ -64,6 +66,8 @@ export function DashboardPage() {
       icon: <PlayCircle className="h-4 w-4" />,
       badge: "Active",
     },
+    { label: "Practice Brand", to: "/brand", icon: <Briefcase className="h-4 w-4" /> },
+    { label: "Project Workspace", to: "/workspace", icon: <FolderKanban className="h-4 w-4" /> },
     { label: "My Profile", to: "/profile", icon: <UserIcon className="h-4 w-4" /> },
   ]
 

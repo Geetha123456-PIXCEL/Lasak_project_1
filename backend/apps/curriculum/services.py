@@ -1,6 +1,6 @@
 from django.db import transaction
 
-from apps.assessments.models import Assessment
+from apps.assessments.models import Assessment, AssessmentCriterion
 from apps.curriculum.models import Course, LearningPhase, Module
 
 COURSE_SLUG = "digital-marketing-agentic-ai"
@@ -86,11 +86,39 @@ class CurriculumStructureService:
                         "requires_instructor_review": mod_num == 18,
                     },
                 )
-                Assessment.objects.get_or_create(
+                assessment, _ = Assessment.objects.get_or_create(
                     module=module,
                     defaults={
                         "title": f"Module {mod_num:02d} Mastery Assessment",
+                        "assessment_type": (
+                            Assessment.AssessmentType.PRACTICAL
+                            if mod_num == 6
+                            else Assessment.AssessmentType.MODULE_ASSESSMENT
+                        ),
                         "passing_score": 70,
+                        "max_score": 100,
                     },
                 )
+                if mod_num == 6:
+                    google_ads_rubric = [
+                        ("campaign_structure", "Campaign structure", 15, False, "Account & Campaign Structure"),
+                        ("keywords_match_negatives", "Keywords, match types and negatives", 20, False, "Keyword Research & Match Types"),
+                        ("rsa_relevance", "RSA and message relevance", 15, False, "Responsive Search Ads"),
+                        ("budget_bidding_estimates", "Budget, bidding and estimates", 15, False, "Bidding & Budget Planning"),
+                        ("conversion_tracking", "Conversion tracking", 10, True, "Conversion Tracking"),
+                        ("simulated_outcome", "Simulated campaign outcome", 10, False, "Campaign Optimization"),
+                        ("explanation_optimisation", "Explanation and optimisation", 15, False, "Search Terms & Optimization"),
+                    ]
+                    for code, c_title, weight, is_crit, rec_topic in google_ads_rubric:
+                        AssessmentCriterion.objects.get_or_create(
+                            assessment=assessment,
+                            code=code,
+                            defaults={
+                                "title": c_title,
+                                "weight": weight,
+                                "is_required": True,
+                                "is_critical": is_crit,
+                                "recommended_topic": rec_topic,
+                            },
+                        )
         return course

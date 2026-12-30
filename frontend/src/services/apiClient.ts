@@ -1,4 +1,17 @@
+import type { ActivityAttempt, LearningActivityItem } from "@/types/activity"
+import type { AssessmentAttemptRecord, AssessmentDetailPayload } from "@/types/assessment"
 import type { AuthSessionResponse, MeResponse } from "@/types/auth"
+import type {
+  PracticeBrandData,
+  SampleBusinessPreset,
+  SubmissionRecord,
+  WorkspaceSection,
+} from "@/types/brand"
+import type {
+  GoogleAdsCampaignState,
+  GoogleAdsDraftResponse,
+  GoogleAdsSimulationResult,
+} from "@/types/simulator"
 import type { DashboardPayload } from "@/types/dashboard"
 import type { LearningPlayerPayload } from "@/types/learning"
 import type {
@@ -220,5 +233,99 @@ export const apiClient = {
   completeModule: (moduleNumber: number) =>
     request<ProgressOverview>(`/progress/modules/${moduleNumber}/complete/`, {
       method: "POST",
+    }),
+  getModuleActivities: (moduleNumber: number) =>
+    request<{ activities: LearningActivityItem[] }>(`/learning/modules/${moduleNumber}/activities/`),
+  saveActivityDraft: (
+    moduleNumber: number,
+    activityId: string,
+    responseJson: Record<string, unknown>
+  ) =>
+    request<ActivityAttempt>(`/learning/modules/${moduleNumber}/activities/${activityId}/save/`, {
+      method: "PUT",
+      body: JSON.stringify({ response_json: responseJson }),
+    }),
+  submitActivity: (
+    moduleNumber: number,
+    activityId: string,
+    responseJson: Record<string, unknown>
+  ) =>
+    request<ActivityAttempt>(`/learning/modules/${moduleNumber}/activities/${activityId}/submit/`, {
+      method: "POST",
+      body: JSON.stringify({ response_json: responseJson }),
+    }),
+  retryActivity: (moduleNumber: number, activityId: string) =>
+    request<ActivityAttempt>(`/learning/modules/${moduleNumber}/activities/${activityId}/retry/`, {
+      method: "POST",
+    }),
+  getAssessmentDetail: (moduleNumber: number) =>
+    request<AssessmentDetailPayload>(`/assessments/modules/${moduleNumber}/`),
+  startAssessmentAttempt: (moduleNumber: number) =>
+    request<{ attempt_id: string; attempt_number: number }>(
+      `/assessments/modules/${moduleNumber}/start/`,
+      { method: "POST" }
+    ),
+  submitAssessmentAttempt: (
+    moduleNumber: number,
+    payload: {
+      attempt_id?: string
+      answers?: { question_id: string; selected_indices?: number[]; text_answer?: string }[]
+      criterion_scores?: Record<string, number>
+      score?: number
+    }
+  ) =>
+    request<AssessmentAttemptRecord>(`/assessments/modules/${moduleNumber}/submit/`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getPracticeBrand: () =>
+    request<{ practice_brand: PracticeBrandData | null }>("/students/practice-brand/"),
+  savePracticeBrand: (payload: Partial<PracticeBrandData>) =>
+    request<{ practice_brand: PracticeBrandData }>("/students/practice-brand/", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  getBrandSamples: () =>
+    request<{ samples: SampleBusinessPreset[] }>("/students/practice-brand/samples/"),
+  getBrandReuseContext: (moduleNumber: number) =>
+    request<{ module_number: number; practice_brand: PracticeBrandData | null }>(
+      `/students/practice-brand/reuse/?module=${moduleNumber}`
+    ),
+  getProjectWorkspace: () =>
+    request<{ sections: WorkspaceSection[] }>("/submissions/workspace/"),
+  saveSubmissionDraft: (
+    moduleNumber: number,
+    submissionType: string,
+    payloadJson: Record<string, unknown>
+  ) =>
+    request<SubmissionRecord>(
+      `/submissions/modules/${moduleNumber}/${submissionType}/draft/`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ payload_json: payloadJson }),
+      }
+    ),
+  submitDeliverable: (
+    moduleNumber: number,
+    submissionType: string,
+    payloadJson: Record<string, unknown>
+  ) =>
+    request<SubmissionRecord>(
+      `/submissions/modules/${moduleNumber}/${submissionType}/submit/`,
+      {
+        method: "POST",
+        body: JSON.stringify({ payload_json: payloadJson }),
+      }
+    ),
+  getGoogleAdsDraft: () => request<GoogleAdsDraftResponse>("/simulators/google-ads/draft/"),
+  saveGoogleAdsDraft: (payload: Partial<GoogleAdsCampaignState>) =>
+    request<GoogleAdsDraftResponse>("/simulators/google-ads/draft/", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  submitGoogleAdsSimulation: (payload: GoogleAdsCampaignState) =>
+    request<GoogleAdsSimulationResult>("/simulators/google-ads/submit/", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 }
